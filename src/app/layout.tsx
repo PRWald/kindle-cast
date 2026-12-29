@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Kindle Weather Card",
   description:
-    "Create an 800x600 grayscale weather PNG for a Kindle using Open-Meteo.",
+    "Create a rotated grayscale weather PNG for a sideways Kindle using Open-Meteo.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

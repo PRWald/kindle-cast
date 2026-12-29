@@ -1,8 +1,11 @@
 import type { WeatherReport } from "@/lib/types";
 import { weatherKind, weatherLabel, windCompass } from "@/lib/weather-codes";
 
-export const KINDLE_WIDTH = 800;
-export const KINDLE_HEIGHT = 600;
+export const CARD_WIDTH = 800;
+export const CARD_HEIGHT = 600;
+export const KINDLE_WIDTH = 600;
+export const KINDLE_HEIGHT = 800;
+export const MIN_FONT_PX = 20;
 
 const FONT = '"Liberation Sans", "DejaVu Sans", sans-serif';
 
@@ -34,7 +37,7 @@ function formatWeekday(date: string, index: number): string {
 function formatLongDate(iso: string): string {
   const parsed = new Date(`${iso.slice(0, 10)}T12:00:00`);
   return parsed.toLocaleDateString("en-US", {
-    weekday: "long",
+    weekday: "short",
     month: "short",
     day: "numeric",
   });
@@ -52,7 +55,7 @@ function drawIcon(
   ctx.translate(x, y);
   ctx.strokeStyle = "#111111";
   ctx.fillStyle = "#111111";
-  ctx.lineWidth = Math.max(2, size / 18);
+  ctx.lineWidth = Math.max(2, size / 16);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
@@ -132,127 +135,170 @@ function drawRule(ctx: CanvasRenderingContext2D, y: number) {
   ctx.strokeStyle = "#222222";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(24, y);
-  ctx.lineTo(KINDLE_WIDTH - 24, y);
+  ctx.moveTo(18, y);
+  ctx.lineTo(CARD_WIDTH - 18, y);
   ctx.stroke();
+}
+
+function fitText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let clipped = text;
+  while (clipped.length > 1 && ctx.measureText(`${clipped}...`).width > maxWidth) {
+    clipped = clipped.slice(0, -1);
+  }
+  return `${clipped}...`;
+}
+
+function drawLandscapeCard(
+  ctx: CanvasRenderingContext2D,
+  report: WeatherReport,
+) {
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  ctx.fillStyle = "#111111";
+  ctx.strokeStyle = "#111111";
+  ctx.textBaseline = "alphabetic";
+
+  ctx.strokeRect(8, 8, CARD_WIDTH - 16, CARD_HEIGHT - 16);
+
+  ctx.font = `700 32px ${FONT}`;
+  ctx.fillText(fitText(ctx, report.place.name, 340), 20, 42);
+
+  ctx.font = `400 ${MIN_FONT_PX}px ${FONT}`;
+  const dateLabel = `${formatLongDate(report.current.time)}  ${formatClock(report.current.time)}`;
+  ctx.textAlign = "right";
+  ctx.fillText(dateLabel, CARD_WIDTH - 20, 40);
+  ctx.textAlign = "left";
+
+  ctx.fillStyle = "#222222";
+  ctx.fillText(fitText(ctx, report.place.label, 500), 20, 64);
+  ctx.textAlign = "right";
+  ctx.fillText(report.timezoneAbbreviation, CARD_WIDTH - 20, 64);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#111111";
+
+  drawRule(ctx, 74);
+
+  drawIcon(
+    ctx,
+    weatherKind(report.current.weatherCode),
+    18,
+    82,
+    74,
+    !report.current.isDay,
+  );
+
+  ctx.font = `700 70px ${FONT}`;
+  ctx.fillText(`${roundTemp(report.current.temperature)}°`, 100, 142);
+
+  ctx.font = `700 26px ${FONT}`;
+  ctx.fillText(weatherLabel(report.current.weatherCode), 250, 108);
+
+  ctx.font = `400 22px ${FONT}`;
+  ctx.fillText(
+    `Feels like ${roundTemp(report.current.apparentTemperature)}°`,
+    250,
+    134,
+  );
+  ctx.fillText(
+    `High ${roundTemp(report.daily[0]?.tempMax ?? report.current.temperature)}°   Low ${roundTemp(report.daily[0]?.tempMin ?? report.current.temperature)}°`,
+    250,
+    158,
+  );
+
+  const stats = [
+    `Humidity ${Math.round(report.current.humidity)}%`,
+    `Wind ${Math.round(report.current.windSpeed)} ${report.windSpeedUnit} ${windCompass(report.current.windDirection)}`,
+    `Gusts ${Math.round(report.current.windGusts)} ${report.windSpeedUnit}`,
+    `Clouds ${Math.round(report.current.cloudCover)}%`,
+    `UV ${Math.round(report.daily[0]?.uvIndexMax ?? 0)}`,
+    `Sunrise ${formatClock(report.daily[0]?.sunrise ?? report.current.time)}`,
+    `Sunset ${formatClock(report.daily[0]?.sunset ?? report.current.time)}`,
+    `Rain today ${report.daily[0]?.precipProbability ?? 0}%`,
+  ];
+
+  ctx.font = `400 20px ${FONT}`;
+  stats.forEach((line, index) => {
+    const col = index < 4 ? 0 : 1;
+    const row = index % 4;
+    ctx.fillText(line, 20 + col * 390, 186 + row * 24);
+  });
+
+  drawRule(ctx, 288);
+
+  ctx.font = `700 ${MIN_FONT_PX}px ${FONT}`;
+  ctx.fillText("NEXT HOURS", 20, 312);
+
+  report.hourly.forEach((hour, index) => {
+    const x = 20 + index * 97;
+    const hourNumber = Number(hour.time.slice(11, 13));
+    const night = hourNumber < 7 || hourNumber >= 19;
+    ctx.font = `700 ${MIN_FONT_PX}px ${FONT}`;
+    ctx.fillText(formatHour(hour.time), x, 336);
+    drawIcon(ctx, weatherKind(hour.weatherCode), x, 340, 32, night);
+    ctx.font = `700 24px ${FONT}`;
+    ctx.fillText(`${roundTemp(hour.temperature)}°`, x, 392);
+    ctx.font = `400 ${MIN_FONT_PX}px ${FONT}`;
+    ctx.fillText(`${Math.round(hour.precipitationProbability)}%`, x, 414);
+  });
+
+  drawRule(ctx, 426);
+
+  ctx.font = `700 ${MIN_FONT_PX}px ${FONT}`;
+  ctx.fillText("7-DAY FORECAST", 20, 450);
+
+  report.daily.forEach((day, index) => {
+    const x = 20 + index * 111;
+    ctx.font = `700 ${MIN_FONT_PX}px ${FONT}`;
+    ctx.fillText(formatWeekday(day.date, index), x, 474);
+    drawIcon(ctx, weatherKind(day.weatherCode), x, 478, 32, false);
+    ctx.font = `700 22px ${FONT}`;
+    ctx.fillText(
+      `${roundTemp(day.tempMax)}°/${roundTemp(day.tempMin)}°`,
+      x,
+      530,
+    );
+    ctx.font = `400 ${MIN_FONT_PX}px ${FONT}`;
+    ctx.fillText(`${Math.round(day.precipProbability)}% rain`, x, 552);
+  });
+
+  ctx.font = `400 ${MIN_FONT_PX}px ${FONT}`;
+  ctx.fillStyle = "#222222";
+  ctx.fillText(
+    fitText(ctx, "Weather data by Open-Meteo.com  |  Locations from GeoNames", CARD_WIDTH - 40),
+    20,
+    580,
+  );
+}
+
+function createScratchCanvas(width: number, height: number): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
 }
 
 export function drawWeatherReport(
   ctx: CanvasRenderingContext2D,
   report: WeatherReport,
 ) {
+  const scratch = createScratchCanvas(CARD_WIDTH, CARD_HEIGHT);
+  const scratchCtx = scratch.getContext("2d");
+  if (!scratchCtx) {
+    throw new Error("Canvas is not available in this browser.");
+  }
+
+  drawLandscapeCard(scratchCtx, report);
+
+  ctx.save();
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, KINDLE_WIDTH, KINDLE_HEIGHT);
-  ctx.fillStyle = "#111111";
-  ctx.strokeStyle = "#111111";
-  ctx.textBaseline = "alphabetic";
-
-  ctx.strokeRect(10, 10, KINDLE_WIDTH - 20, KINDLE_HEIGHT - 20);
-
-  ctx.font = `700 28px ${FONT}`;
-  ctx.fillText(report.place.name, 28, 48);
-
-  ctx.font = `400 16px ${FONT}`;
-  const dateLabel = `${formatLongDate(report.current.time)}  ${formatClock(report.current.time)} ${report.timezoneAbbreviation}`;
-  ctx.textAlign = "right";
-  ctx.fillText(dateLabel, KINDLE_WIDTH - 28, 46);
-  ctx.textAlign = "left";
-
-  ctx.font = `400 14px ${FONT}`;
-  ctx.fillStyle = "#333333";
-  ctx.fillText(report.place.label, 28, 70);
-  ctx.fillStyle = "#111111";
-
-  drawRule(ctx, 84);
-
-  drawIcon(
-    ctx,
-    weatherKind(report.current.weatherCode),
-    28,
-    100,
-    88,
-    !report.current.isDay,
-  );
-
-  ctx.font = `700 78px ${FONT}`;
-  ctx.fillText(`${roundTemp(report.current.temperature)}°`, 128, 168);
-
-  ctx.font = `600 24px ${FONT}`;
-  ctx.fillText(weatherLabel(report.current.weatherCode), 300, 128);
-
-  ctx.font = `400 18px ${FONT}`;
-  ctx.fillText(
-    `Feels like ${roundTemp(report.current.apparentTemperature)}°`,
-    300,
-    156,
-  );
-  ctx.fillText(
-    `High ${roundTemp(report.daily[0]?.tempMax ?? report.current.temperature)}°   Low ${roundTemp(report.daily[0]?.tempMin ?? report.current.temperature)}°`,
-    300,
-    182,
-  );
-
-  const stats = [
-    `Humidity  ${Math.round(report.current.humidity)}%`,
-    `Wind  ${Math.round(report.current.windSpeed)} ${report.windSpeedUnit} ${windCompass(report.current.windDirection)}`,
-    `Gusts  ${Math.round(report.current.windGusts)} ${report.windSpeedUnit}`,
-    `Clouds  ${Math.round(report.current.cloudCover)}%`,
-    `UV  ${Math.round(report.daily[0]?.uvIndexMax ?? 0)}`,
-    `Sunrise  ${formatClock(report.daily[0]?.sunrise ?? report.current.time)}`,
-    `Sunset  ${formatClock(report.daily[0]?.sunset ?? report.current.time)}`,
-    `Rain today  ${report.daily[0]?.precipProbability ?? 0}%`,
-  ];
-
-  ctx.font = `400 15px ${FONT}`;
-  stats.forEach((line, index) => {
-    const col = index < 4 ? 0 : 1;
-    const row = index % 4;
-    ctx.fillText(line, 28 + col * 250, 214 + row * 22);
-  });
-
-  drawRule(ctx, 312);
-
-  ctx.font = `700 14px ${FONT}`;
-  ctx.fillText("NEXT HOURS", 28, 336);
-
-  report.hourly.forEach((hour, index) => {
-    const x = 28 + index * 96;
-    const hourNumber = Number(hour.time.slice(11, 13));
-    const night = hourNumber < 7 || hourNumber >= 19;
-    ctx.font = `600 14px ${FONT}`;
-    ctx.fillText(formatHour(hour.time), x, 360);
-    drawIcon(ctx, weatherKind(hour.weatherCode), x, 366, 36, night);
-    ctx.font = `700 18px ${FONT}`;
-    ctx.fillText(`${roundTemp(hour.temperature)}°`, x, 424);
-    ctx.font = `400 13px ${FONT}`;
-    ctx.fillText(`${Math.round(hour.precipitationProbability)}%`, x, 442);
-  });
-
-  drawRule(ctx, 456);
-
-  ctx.font = `700 14px ${FONT}`;
-  ctx.fillText("7-DAY FORECAST", 28, 476);
-
-  report.daily.forEach((day, index) => {
-    const x = 28 + index * 110;
-    ctx.font = `600 14px ${FONT}`;
-    ctx.fillText(formatWeekday(day.date, index), x, 496);
-    drawIcon(ctx, weatherKind(day.weatherCode), x, 500, 28, false);
-    ctx.font = `700 16px ${FONT}`;
-    ctx.fillText(
-      `${roundTemp(day.tempMax)}°  ${roundTemp(day.tempMin)}°`,
-      x,
-      546,
-    );
-    ctx.font = `400 12px ${FONT}`;
-    ctx.fillText(`${Math.round(day.precipProbability)}% precip`, x, 562);
-  });
-
-  ctx.font = `400 11px ${FONT}`;
-  ctx.fillStyle = "#333333";
-  ctx.fillText(
-    "Weather data by Open-Meteo.com  |  Locations from GeoNames  |  800x600 grayscale",
-    28,
-    582,
-  );
+  ctx.translate(KINDLE_WIDTH, 0);
+  ctx.rotate(Math.PI / 2);
+  ctx.drawImage(scratch, 0, 0);
+  ctx.restore();
 }

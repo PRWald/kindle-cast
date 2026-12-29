@@ -266,11 +266,12 @@ export function WeatherStudio() {
           Kindle image maker
         </p>
         <h1 className="font-heading text-3xl font-semibold tracking-tight md:text-4xl">
-          Weather card for an 800x600 e-ink screen
+          Weather card for a sideways Kindle
         </h1>
         <p className="max-w-2xl text-muted-foreground">
           Search a place, fetch the forecast from Open-Meteo, and download a grayscale
-          PNG sized for a landscape Kindle.
+          PNG. The card is drawn landscape, then rotated 90 degrees clockwise so it
+          reads correctly with the Kindle on its side.
         </p>
       </header>
 
@@ -388,13 +389,13 @@ export function WeatherStudio() {
           <CardHeader>
             <CardTitle>Preview</CardTitle>
             <CardDescription>
-              800 by 600 pixels, 8-bit grayscale PNG. High contrast for e-ink.
+              600 by 800 pixels, 8-bit grayscale PNG. Turn the Kindle sideways to read it.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="overflow-hidden rounded-lg border bg-white">
               {status === "loading" ? (
-                <div className="flex aspect-[4/3] items-center justify-center bg-muted text-sm text-muted-foreground">
+                <div className="mx-auto flex aspect-[3/4] max-w-sm items-center justify-center bg-muted text-sm text-muted-foreground">
                   Drawing the weather card...
                 </div>
               ) : null}
@@ -402,11 +403,11 @@ export function WeatherStudio() {
                 ref={previewRef}
                 width={KINDLE_WIDTH}
                 height={KINDLE_HEIGHT}
-                className={`h-auto w-full ${report && status !== "loading" ? "block" : "hidden"}`}
+                className={`mx-auto h-auto max-h-[75vh] w-auto max-w-full ${report && status !== "loading" ? "block" : "hidden"}`}
                 aria-label="Kindle weather card preview"
               />
               {status !== "loading" && !report ? (
-                <div className="flex aspect-[4/3] items-center justify-center px-6 text-center text-sm text-muted-foreground">
+                <div className="mx-auto flex aspect-[3/4] max-w-sm items-center justify-center px-6 text-center text-sm text-muted-foreground">
                   {status === "error"
                     ? "The card could not be drawn. Fix the location or try again."
                     : "The weather card will appear here after you choose a location."}

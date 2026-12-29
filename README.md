@@ -1,14 +1,16 @@
 # Kindle Weather Card
 
-Create an 800x600 landscape grayscale PNG weather report for a jailbroken Kindle. This first slice gathers forecast data from [Open-Meteo](https://open-meteo.com/) and draws the image in the browser.
+Create a grayscale PNG weather report for a jailbroken Kindle held on its side. The card is drawn as an 800x600 landscape layout, then rotated 90 degrees clockwise into a 600x800 image so the text reads correctly when the Kindle is sideways.
+
+This first slice gathers forecast data from [Open-Meteo](https://open-meteo.com/) and draws the image in the browser.
 
 ## What it does
 
 - Search a city or postal code, or use the browser location
 - Load current conditions, the next 8 hours, and a 7-day outlook
-- Preview and download an 8-bit grayscale PNG sized for a landscape Kindle
+- Preview and download an 8-bit grayscale PNG with a minimum 20px type size
 
-Copy the downloaded file onto the Kindle with whatever transfer method you already use.
+Copy the downloaded file onto the Kindle with whatever transfer method you already use, then turn the Kindle sideways to read the card.
 
 ## Run locally
 
