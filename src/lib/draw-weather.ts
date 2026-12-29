@@ -6,8 +6,12 @@ export const CARD_HEIGHT = 600;
 export const KINDLE_WIDTH = 600;
 export const KINDLE_HEIGHT = 800;
 export const MIN_FONT_PX = 20;
+export const STATUS_BAR_KEEPOUT_PX = 40;
 
 const FONT = '"Liberation Sans", "DejaVu Sans", sans-serif';
+const LEFT = STATUS_BAR_KEEPOUT_PX + 16;
+const RIGHT = CARD_WIDTH - 16;
+const CONTENT_WIDTH = RIGHT - LEFT;
 
 function roundTemp(value: number): string {
   return `${Math.round(value)}`;
@@ -135,8 +139,8 @@ function drawRule(ctx: CanvasRenderingContext2D, y: number) {
   ctx.strokeStyle = "#222222";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(18, y);
-  ctx.lineTo(CARD_WIDTH - 18, y);
+  ctx.moveTo(LEFT, y);
+  ctx.lineTo(RIGHT, y);
   ctx.stroke();
 }
 
@@ -163,21 +167,26 @@ function drawLandscapeCard(
   ctx.strokeStyle = "#111111";
   ctx.textBaseline = "alphabetic";
 
-  ctx.strokeRect(8, 8, CARD_WIDTH - 16, CARD_HEIGHT - 16);
+  ctx.strokeRect(
+    STATUS_BAR_KEEPOUT_PX + 6,
+    8,
+    CARD_WIDTH - STATUS_BAR_KEEPOUT_PX - 14,
+    CARD_HEIGHT - 16,
+  );
 
   ctx.font = `700 32px ${FONT}`;
-  ctx.fillText(fitText(ctx, report.place.name, 340), 20, 42);
+  ctx.fillText(fitText(ctx, report.place.name, 300), LEFT, 42);
 
   ctx.font = `400 ${MIN_FONT_PX}px ${FONT}`;
   const dateLabel = `${formatLongDate(report.current.time)}  ${formatClock(report.current.time)}`;
   ctx.textAlign = "right";
-  ctx.fillText(dateLabel, CARD_WIDTH - 20, 40);
+  ctx.fillText(dateLabel, RIGHT, 40);
   ctx.textAlign = "left";
 
   ctx.fillStyle = "#222222";
-  ctx.fillText(fitText(ctx, report.place.label, 500), 20, 64);
+  ctx.fillText(fitText(ctx, report.place.label, 460), LEFT, 64);
   ctx.textAlign = "right";
-  ctx.fillText(report.timezoneAbbreviation, CARD_WIDTH - 20, 64);
+  ctx.fillText(report.timezoneAbbreviation, RIGHT, 64);
   ctx.textAlign = "left";
   ctx.fillStyle = "#111111";
 
@@ -186,27 +195,27 @@ function drawLandscapeCard(
   drawIcon(
     ctx,
     weatherKind(report.current.weatherCode),
-    18,
+    LEFT,
     82,
     74,
     !report.current.isDay,
   );
 
   ctx.font = `700 70px ${FONT}`;
-  ctx.fillText(`${roundTemp(report.current.temperature)}°`, 100, 142);
+  ctx.fillText(`${roundTemp(report.current.temperature)}°`, LEFT + 82, 142);
 
   ctx.font = `700 26px ${FONT}`;
-  ctx.fillText(weatherLabel(report.current.weatherCode), 250, 108);
+  ctx.fillText(weatherLabel(report.current.weatherCode), LEFT + 230, 108);
 
   ctx.font = `400 22px ${FONT}`;
   ctx.fillText(
     `Feels like ${roundTemp(report.current.apparentTemperature)}°`,
-    250,
+    LEFT + 230,
     134,
   );
   ctx.fillText(
     `High ${roundTemp(report.daily[0]?.tempMax ?? report.current.temperature)}°   Low ${roundTemp(report.daily[0]?.tempMin ?? report.current.temperature)}°`,
-    250,
+    LEFT + 230,
     158,
   );
 
@@ -225,16 +234,17 @@ function drawLandscapeCard(
   stats.forEach((line, index) => {
     const col = index < 4 ? 0 : 1;
     const row = index % 4;
-    ctx.fillText(line, 20 + col * 390, 186 + row * 24);
+    ctx.fillText(line, LEFT + col * (CONTENT_WIDTH / 2), 186 + row * 24);
   });
 
   drawRule(ctx, 288);
 
   ctx.font = `700 ${MIN_FONT_PX}px ${FONT}`;
-  ctx.fillText("NEXT HOURS", 20, 312);
+  ctx.fillText("NEXT HOURS", LEFT, 312);
 
+  const hourlyCol = CONTENT_WIDTH / 8;
   report.hourly.forEach((hour, index) => {
-    const x = 20 + index * 97;
+    const x = LEFT + index * hourlyCol;
     const hourNumber = Number(hour.time.slice(11, 13));
     const night = hourNumber < 7 || hourNumber >= 19;
     ctx.font = `700 ${MIN_FONT_PX}px ${FONT}`;
@@ -249,10 +259,11 @@ function drawLandscapeCard(
   drawRule(ctx, 426);
 
   ctx.font = `700 ${MIN_FONT_PX}px ${FONT}`;
-  ctx.fillText("7-DAY FORECAST", 20, 450);
+  ctx.fillText("7-DAY FORECAST", LEFT, 450);
 
+  const dailyCol = CONTENT_WIDTH / 7;
   report.daily.forEach((day, index) => {
-    const x = 20 + index * 111;
+    const x = LEFT + index * dailyCol;
     ctx.font = `700 ${MIN_FONT_PX}px ${FONT}`;
     ctx.fillText(formatWeekday(day.date, index), x, 474);
     drawIcon(ctx, weatherKind(day.weatherCode), x, 478, 32, false);
@@ -269,8 +280,8 @@ function drawLandscapeCard(
   ctx.font = `400 ${MIN_FONT_PX}px ${FONT}`;
   ctx.fillStyle = "#222222";
   ctx.fillText(
-    fitText(ctx, "Weather data by Open-Meteo.com  |  Locations from GeoNames", CARD_WIDTH - 40),
-    20,
+    fitText(ctx, "Weather data by Open-Meteo.com  |  Locations from GeoNames", CONTENT_WIDTH),
+    LEFT,
     580,
   );
 }

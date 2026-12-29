@@ -9,6 +9,7 @@ This first slice gathers forecast data from [Open-Meteo](https://open-meteo.com/
 - Search a city or postal code, or use the browser location
 - Load current conditions, the next 8 hours, and a 7-day outlook
 - Preview and download an 8-bit grayscale PNG with a minimum 20px type size
+- Leave a 40px keep-out for the Kindle status bar, which appears on the left when the device is sideways
 
 Copy the downloaded file onto the Kindle with whatever transfer method you already use, then turn the Kindle sideways to read the card.
 

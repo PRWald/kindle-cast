@@ -271,7 +271,8 @@ export function WeatherStudio() {
         <p className="max-w-2xl text-muted-foreground">
           Search a place, fetch the forecast from Open-Meteo, and download a grayscale
           PNG. The card is drawn landscape, then rotated 90 degrees clockwise so it
-          reads correctly with the Kindle on its side.
+          reads correctly with the Kindle on its side. A blank strip is left for the
+          Kindle status bar.
         </p>
       </header>
 
@@ -390,6 +391,7 @@ export function WeatherStudio() {
             <CardTitle>Preview</CardTitle>
             <CardDescription>
               600 by 800 pixels, 8-bit grayscale PNG. Turn the Kindle sideways to read it.
+              The top strip is left blank for the status bar.
             </CardDescription>
           </CardHeader>
           <CardContent>
