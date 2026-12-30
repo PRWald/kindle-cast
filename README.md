@@ -16,6 +16,8 @@ Copy the downloaded file onto the Kindle with whatever transfer method you alrea
 ## Run locally
 
 ```bash
+git clone https://github.com/PRWald/kindle-cast.git
+cd kindle-cast
 npm install
 npm run dev
 ```
