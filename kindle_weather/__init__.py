@@ -1,0 +1,1 @@
+"""Kindle weather card generator."""
