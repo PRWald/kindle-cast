@@ -1,0 +1,7 @@
+{
+  "latitude": 47.6062,
+  "longitude": -122.3321,
+  "name": "Seattle",
+  "units": "imperial",
+  "output_path": "/path/to/shared/weather.png"
+}
